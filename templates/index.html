@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+    .hero {
+        padding: 24px 20px 20px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .hero-title {
+        font-family: 'DM Serif Display', serif;
+        font-size: 32px;
+        line-height: 1.1;
+        color: var(--text);
+        margin-bottom: 4px;
+    }
+
+    .hero-title span { color: var(--accent); font-style: italic; }
+
+    .hero-meta {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-top: 8px;
+    }
+
+    .empty-state {
+        padding: 60px 20px;
+        text-align: center;
+    }
+
+    .empty-icon {
+        font-size: 48px;
+        margin-bottom: 16px;
+        opacity: 0.4;
+    }
+
+    .empty-title {
+        font-family: 'DM Serif Display', serif;
+        font-size: 22px;
+        margin-bottom: 8px;
+        color: var(--text);
+    }
+
+    .empty-sub {
+        font-size: 14px;
+        color: var(--text-muted);
+        line-height: 1.6;
+    }
+
+    .list { padding: 12px 20px; display: flex; flex-direction: column; gap: 10px; }
+
+    .property-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+        text-decoration: none;
+        color: inherit;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        transition: all 0.15s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .property-card::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 3px;
+        border-radius: 3px 0 0 3px;
+    }
+
+    .property-card.rank-1::before { background: var(--accent); }
+    .property-card.rank-2::before { background: #9e9e9e; }
+    .property-card.rank-3::before { background: #a0715e; }
+
+    .property-card:active { opacity: 0.8; transform: scale(0.99); }
+
+    .card-info { flex: 1; min-width: 0; }
+
+    .card-rank {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--text-dim);
+        margin-bottom: 2px;
+    }
+
+    .card-address {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 2px;
+    }
+
+    .card-meta {
+        font-size: 12px;
+        color: var(--text-muted);
+        display: flex;
+        gap: 8px;
+    }
+
+    .card-price { color: var(--accent); font-weight: 500; }
+
+    .score-bars {
+        display: flex;
+        gap: 3px;
+        margin-top: 8px;
+    }
+
+    .score-bar {
+        height: 3px;
+        flex: 1;
+        border-radius: 2px;
+        background: var(--border);
+        overflow: hidden;
+    }
+
+    .score-bar-fill {
+        height: 100%;
+        border-radius: 2px;
+        background: var(--accent);
+        opacity: 0.7;
+    }
+
+    .section-label {
+        padding: 16px 20px 4px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-header">
+    <div>
+        <h1>HomeScore</h1>
+        <div class="subtitle">Seacoast Hunt {{ "2026" }}</div>
+    </div>
+</div>
+
+<div class="main">
+    <div class="hero">
+        <div class="hero-title">
+            {% if properties %}
+                <span>{{ properties|length }}</span> propert{{ 'y' if properties|length == 1 else 'ies' }}<br>ranked
+            {% else %}
+                The hunt<br>begins
+            {% endif %}
+        </div>
+        {% if properties %}
+        <div class="hero-meta">
+            Top pick: <strong>{{ properties[0]['address'] }}</strong>
+            &nbsp;·&nbsp;
+            {{ (properties[0]['location_score'] + properties[0]['condition_score'] + properties[0]['layout_score'] + properties[0]['value_score'] + properties[0]['gut_score']) }}/50
+        </div>
+        {% endif %}
+    </div>
+
+    {% if not properties %}
+    <div class="empty-state">
+        <div class="empty-icon">🏡</div>
+        <div class="empty-title">No houses yet</div>
+        <div class="empty-sub">Hit the + button after your first<br>showing to start ranking</div>
+    </div>
+    {% else %}
+    <div class="section-label">Ranked by Score</div>
+    <div class="list">
+        {% for prop in properties %}
+        {% set total = prop['location_score'] + prop['condition_score'] + prop['layout_score'] + prop['value_score'] + prop['gut_score'] %}
+        <a href="/property/{{ prop['id'] }}" class="property-card rank-{{ loop.index if loop.index <= 3 else '' }}">
+            <div class="score-badge {{ 'score-high' if total >= 35 else ('score-mid' if total >= 25 else 'score-low') }}">
+                {{ total }}
+            </div>
+            <div class="card-info">
+                <div class="card-rank">#{{ loop.index }} &nbsp;·&nbsp; {{ prop['town'] }}</div>
+                <div class="card-address">{{ prop['address'] }}</div>
+                <div class="card-meta">
+                    <span class="card-price">${{ "{:,}".format(prop['price']) }}</span>
+                    <span>·</span>
+                    <span>{{ prop['date_seen'] }}</span>
+                </div>
+                <div class="score-bars">
+                    {% for s in [prop['location_score'], prop['condition_score'], prop['layout_score'], prop['value_score'], prop['gut_score']] %}
+                    <div class="score-bar">
+                        <div class="score-bar-fill" style="width: {{ s * 10 }}%"></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<a href="/add" class="fab">+</a>
+{% endblock %}

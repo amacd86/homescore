@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block title %} — {{ prop['address'] }}{% endblock %}
+
+{% block head %}
+<style>
+    .detail-hero {
+        padding: 24px 20px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .detail-status {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+    }
+
+    .detail-address {
+        font-family: 'DM Serif Display', serif;
+        font-size: 26px;
+        line-height: 1.15;
+        color: var(--text);
+        margin-bottom: 6px;
+    }
+
+    .detail-meta {
+        font-size: 13px;
+        color: var(--text-muted);
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+    }
+
+    .detail-meta .price {
+        color: var(--accent);
+        font-weight: 600;
+        font-size: 18px;
+    }
+
+    /* Total score display */
+    .total-score-section {
+        padding: 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .total-score-big {
+        font-family: 'DM Serif Display', serif;
+        font-size: 56px;
+        line-height: 1;
+    }
+
+    .total-score-big.score-high { color: var(--green); }
+    .total-score-big.score-mid  { color: var(--yellow); }
+    .total-score-big.score-low  { color: var(--red); }
+
+    .total-score-label {
+        font-size: 13px;
+        color: var(--text-muted);
+    }
+
+    .total-score-max {
+        font-size: 18px;
+        color: var(--text-dim);
+        font-family: 'DM Serif Display', serif;
+    }
+
+    /* Criteria breakdown */
+    .criteria-section {
+        padding: 20px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .criteria-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .criteria-row:last-child { margin-bottom: 0; }
+
+    .criteria-name {
+        width: 90px;
+        font-size: 13px;
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+
+    .criteria-bar-wrap {
+        flex: 1;
+        height: 6px;
+        background: var(--border);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .criteria-bar-fill {
+        height: 100%;
+        border-radius: 3px;
+        background: var(--accent);
+        transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .criteria-score {
+        font-family: 'DM Serif Display', serif;
+        font-size: 18px;
+        width: 24px;
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    /* Notes */
+    .notes-section {
+        padding: 20px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .notes-title {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+    }
+
+    .notes-text {
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--text);
+        white-space: pre-wrap;
+    }
+
+    .notes-empty {
+        font-size: 14px;
+        color: var(--text-dim);
+        font-style: italic;
+    }
+
+    /* Status badge */
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .status-seen        { background: rgba(136,136,136,0.15); color: #888; }
+    .status-interested  { background: rgba(200,169,110,0.15); color: var(--accent); }
+    .status-offer       { background: rgba(76,175,125,0.15);  color: var(--green); }
+    .status-passed      { background: rgba(224,92,92,0.15);   color: var(--red); }
+
+    .confirm-delete {
+        display: none;
+        padding: 16px 20px;
+        background: rgba(224,92,92,0.08);
+        border-top: 1px solid rgba(224,92,92,0.2);
+        text-align: center;
+    }
+
+    .confirm-delete.visible { display: block; }
+
+    .confirm-text {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+    }
+
+    .confirm-row {
+        display: flex;
+        gap: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set total = prop['location_score'] + prop['condition_score'] + prop['layout_score'] + prop['value_score'] + prop['gut_score'] %}
+
+<div class="app-header">
+    <a href="/" class="back-btn">← All</a>
+    <a href="/property/{{ prop['id'] }}/edit" class="btn btn-ghost" style="padding:8px 14px; font-size:13px;">Edit</a>
+</div>
+
+<div class="main">
+    <div class="detail-hero">
+        <div class="detail-status">
+            <span class="status-badge status-{{ prop['status'] }}">
+                {% if prop['status'] == 'seen' %}👀 Seen
+                {% elif prop['status'] == 'interested' %}⭐ Interested
+                {% elif prop['status'] == 'offer' %}📝 Offer Made
+                {% else %}✗ Passed{% endif %}
+            </span>
+        </div>
+        <div class="detail-address">{{ prop['address'] }}</div>
+        <div class="detail-meta">
+            <span class="price">${{ "{:,}".format(prop['price']) }}</span>
+            <span>{{ prop['town'] }}</span>
+            {% if prop['date_seen'] %}<span>· Seen {{ prop['date_seen'] }}</span>{% endif %}
+        </div>
+    </div>
+
+    <!-- Total Score -->
+    <div class="total-score-section">
+        <div>
+            <div class="total-score-big {{ 'score-high' if total >= 35 else ('score-mid' if total >= 25 else 'score-low') }}">
+                {{ total }}
+            </div>
+        </div>
+        <div>
+            <div class="total-score-max">/ 50</div>
+            <div class="total-score-label" style="margin-top:4px">
+                {% if total >= 40 %}🔥 Strong contender
+                {% elif total >= 35 %}✅ Worth pursuing
+                {% elif total >= 25 %}🤔 Has potential
+                {% else %}⚠️ Significant concerns{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Criteria Breakdown -->
+    <div class="criteria-section">
+        {% for name, label, score in [
+            ('Location', 'Location', prop['location_score']),
+            ('Condition', 'Condition', prop['condition_score']),
+            ('Layout', 'Layout', prop['layout_score']),
+            ('Value', 'Value', prop['value_score']),
+            ('Gut Feel', 'Gut', prop['gut_score']),
+        ] %}
+        <div class="criteria-row">
+            <div class="criteria-name">{{ name }}</div>
+            <div class="criteria-bar-wrap">
+                <div class="criteria-bar-fill" style="width: {{ score * 10 }}%"></div>
+            </div>
+            <div class="criteria-score">{{ score }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Notes -->
+    <div class="notes-section">
+        <div class="notes-title">Notes & Red Flags</div>
+        {% if prop['notes'] %}
+        <div class="notes-text">{{ prop['notes'] }}</div>
+        {% else %}
+        <div class="notes-empty">No notes added yet</div>
+        {% endif %}
+    </div>
+
+    <!-- Actions -->
+    <div class="form-actions">
+        <a href="/property/{{ prop['id'] }}/edit" class="btn btn-primary">✏️ Edit Scores & Notes</a>
+        <button type="button" class="btn btn-danger" onclick="document.getElementById('confirm-delete').classList.add('visible'); this.style.display='none'">
+            🗑 Remove Property
+        </button>
+    </div>
+
+    <div class="confirm-delete" id="confirm-delete">
+        <div class="confirm-text">Remove {{ prop['address'] }} from your list?</div>
+        <div class="confirm-row">
+            <button type="button" class="btn btn-ghost" style="flex:1"
+                onclick="document.getElementById('confirm-delete').classList.remove('visible'); document.querySelector('.btn-danger').style.display=''">
+                Cancel
+            </button>
+            <form action="/property/{{ prop['id'] }}/delete" method="POST" style="flex:1">
+                <button type="submit" class="btn btn-danger" style="font-size:13px">Yes, Remove</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
